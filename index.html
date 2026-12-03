@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NTU Singapore · Screening Portal</title>
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="stylesheet" href="app.css?v=6e96b81919e5">
+<link rel="stylesheet" href="app.css?v=9ce75e57c2a7">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the form</a>
@@ -30,10 +30,22 @@
       <a href="#step-ai" data-step="step-ai"><span>5</span> AI check</a>
       <a href="#step-papers" data-step="step-papers"><span>6</span> Papers</a>
     </nav>
+    <div class="topbar-tools">
+    <details class="menu tour-menu" id="tour-menu">
+      <summary class="history-btn" aria-label="Walkthrough">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.2 7.2l5 2.8-5 2.8z" fill="currentColor"/></svg>
+        <span class="history-btn-label">Walkthrough</span>
+      </summary>
+      <div class="menu-pop">
+        <button type="button" class="menu-item" data-tour="search">Search builder <small>Build a Boolean search from a sample brief, check it, improve it. About 3 minutes.</small></button>
+        <button type="button" class="menu-item" data-tour="screening">Screening <small>Screen 1,518 sample papers from upload to the papers step. About 4 minutes.</small></button>
+      </div>
+    </details>
     <button type="button" class="history-btn" id="history-open" aria-haspopup="dialog" aria-controls="history-panel">
       <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 5.8V10l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       <span class="history-btn-label">History</span> <span class="history-count" id="history-count" hidden></span>
     </button>
+    </div>
   </div>
   <nav class="modebar" aria-label="Part of the app">
     <div class="modebar-inner">
@@ -1013,10 +1025,11 @@
 </aside>
 <input type="file" id="restore-file" accept=".zip,application/zip" hidden>
 
-<script src="bridge.js?v=6e96b81919e5"></script>
+<script src="bridge.js?v=9ce75e57c2a7"></script>
 <script src="echarts.min.js"></script>
-<script src="app.js?v=6e96b81919e5"></script>
-<script src="search.js?v=6e96b81919e5"></script>
-<script src="papers.js?v=6e96b81919e5"></script>
+<script src="app.js?v=9ce75e57c2a7"></script>
+<script src="search.js?v=9ce75e57c2a7"></script>
+<script src="papers.js?v=9ce75e57c2a7"></script>
+<script src="tour.js?v=9ce75e57c2a7"></script>
 </body>
 </html>

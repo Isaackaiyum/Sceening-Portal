@@ -2885,6 +2885,7 @@ async function init() {
   wireResearchTools();
   wireHistory();
   wirePilot();
+  setTimeout(() => window.PortalTour && window.PortalTour.offer(), 1200);
   wireReveal();
   wireStepNav();
   renderYearControls(false);
