@@ -502,10 +502,7 @@ async function refreshImpact() {
     editors.noise.applyImpact(data.noise);
     renderTopicSources(data);
     const notes = [];
-    if (data.conflicts.length) {
-      const list = data.conflicts.slice(0, 4).join(", ");
-      notes.push(`In both lists, so leaving out wins: ${list}${data.conflicts.length > 4 ? " and more" : ""}.`);
-    }
+    if (data.conflicts.length && dropFromLeaveOut(data.conflicts)) return;  // a word on the keep list is kept
     const broad = (data.noise || []).filter((l) => l.on_topic >= 5 && l.on_topic >= 0.2 * l.count)
       .sort((a, b) => b.on_topic - a.on_topic);
     let note = $("#noise-broad");
@@ -523,6 +520,28 @@ async function refreshImpact() {
     }
     if (notes.length) editors.noise.issues.textContent = notes.join(" ");
   } catch { /* the gutter is a convenience, and the audit reports real errors */ }
+}
+
+/* A word can't be on both lists: when the keep list has it, it comes off the leave-out list (the keep list is the
+   person's own statement of the topic). */
+function dropFromLeaveOut(words) {
+  const key = (term) => term.toLowerCase().replace(/[’‘]/g, "'").replace(/[\s\-_]+/g, " ").trim();
+  const gone = new Set(words.map(key));
+  const removed = [];
+  const lines = editors.noise.value.split("\n").flatMap((line) => {
+    const at = line.indexOf(":");
+    if (at < 0 || line.trim().startsWith("#")) return [line];
+    const terms = line.slice(at + 1).split(",").map((t) => t.trim()).filter(Boolean);
+    const kept = terms.filter((t) => { const drop = gone.has(key(t)); if (drop) removed.push(t); return !drop; });
+    if (kept.length === terms.length) return [line];
+    return kept.length ? [`${line.slice(0, at)}: ${kept.join(", ")}`] : [];
+  });
+  if (!removed.length) return false;
+  editors.noise.set(lines.join("\n"));
+  noteActivity("Topics", "Took words off the leave-out list because they are on the keep list", removed.join(", "));
+  toast(`${removed.slice(0, 3).map((t) => `“${t}”`).join(", ")} ${removed.length === 1 ? "is" : "are"} on your keep list, so ${removed.length === 1 ? "it was" : "they were"} taken off the leave-out list.`);
+  onRulesEdited();
+  return true;
 }
 
 const SOURCE_LABELS = { brief: "From your brief", records: "From your records", ticked: "Ticked by you", you: "Added by you" };
@@ -1302,6 +1321,7 @@ function renderHints(hints) {
           $("#year-start").value = hints.year_start;
           if (hints.year_end !== undefined) $("#year-end").value = hints.year_end;
           yearHint.hidden = true;
+          noteActivity("Filters", "Used the years your brief mentions", range);
           drawYears();
           onSettingChanged();
         },
@@ -1319,6 +1339,7 @@ function renderHints(hints) {
         onclick: () => {
           $("#exclude-reviews").checked = true;
           reviewsHint.hidden = true;
+          noteActivity("Filters", "Left out books, book reviews and editorials, as your brief asks");
           onSettingChanged();
         },
       })
@@ -1348,6 +1369,7 @@ function renameLegacy(text) {
 }
 
 function setNoiseTerm(term, include) {
+  noteActivity("Topics", include ? `Left out the tag “${term}”` : `Took the tag “${term}” off the leave-out list`);
   const lines = editors.noise.value.split("\n");
   const lower = term.toLowerCase();
   if (include) {
@@ -1431,7 +1453,10 @@ function renderThemes(themes) {
 function themeCard(theme) {
   const all = h("input", { type: "checkbox", class: "theme-all", "aria-label": `Leave out the whole theme ${theme.name}` });
   all.dataset.terms = JSON.stringify(theme.terms);
-  all.addEventListener("change", () => setNoiseTerms(theme.terms, all.checked, theme.line));
+  all.addEventListener("change", () => {
+    setNoiseTerms(theme.terms, all.checked, theme.line);
+    noteActivity("Topics", all.checked ? `Left out the theme ${theme.name}` : `Took the theme ${theme.name} off the leave-out list`, theme.terms.join(", "));
+  });
   const holder = h("div", { class: "src-papers theme-papers", hidden: true });
   const papers = h("button", { type: "button", class: "src-btn", "aria-expanded": "false" },
     h("span", { text: "Papers" }), h("span", { class: "chev", "aria-hidden": "true" }));
@@ -1439,6 +1464,7 @@ function themeCard(theme) {
   const words = theme.words.map((word) => {
     const box = h("input", { type: "checkbox", onchange: (event) => {
       setNoiseTerms([word.term], event.target.checked, theme.line);
+      noteActivity("Topics", event.target.checked ? `Left out “${word.term}”` : `Took “${word.term}” off the leave-out list`, `From the theme ${theme.name}`);
       tickThemeWord(papers, holder, theme.terms, word.term, event.target.checked);
     } });
     box.dataset.tag = word.term;
@@ -1486,6 +1512,12 @@ function syncThemeChecks() {
     box.indeterminate = on > 0 && on < words.length;
     box.closest(".theme").classList.toggle("is-out", on > 0);
   });
+}
+
+/* Things done on the page that change nothing on the server, noted for the audit trail's "What you did". */
+function noteActivity(step, what, detail = "") {
+  if (!state.session) return;
+  apiJson("/api/activity", { json: { session: state.session, step, what: what.slice(0, 160), detail: detail.slice(0, 600) } }).catch(() => {});
 }
 
 function setNoiseTerms(words, include, lineName) {

@@ -898,46 +898,56 @@
       h("span", { class: "s-estimate-text", text: `${fmt(estimate.on_topic)} on-topic · ${fmt(estimate.unclear)} unclear · ${fmt(estimate.noise)} noise` }));
   }
 
+  function longDay(value) {
+    // "2026-12-04" as "4 Dec 2026"; anything else as it was typed.
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
+    if (!m) return value || "";
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+
   function renderLog() {
     if (!S.project) return;
     const attempts = [...(S.project.attempts || [])].reverse();
     const verdicts = S.project.verdicts || {};
     $("#s-log-empty").hidden = !!attempts.length;
-    const body = $("#s-logtable tbody");
-    body.replaceChildren();
+    const list = $("#s-loglist");
+    list.replaceChildren();
     for (const attempt of attempts) {
+      // One compact card per string: what it is, what it found, your verdict and notes, then what to do next.
       const changes = attempt.changes || {};
       const changed = [
         changes.added && changes.added.length ? `Added ${changes.added.join(", ")}` : "",
         changes.removed && changes.removed.length ? `Removed ${changes.removed.join(", ")}` : "",
       ].filter(Boolean).join(". ");
-      const results = h("input", { type: "number", min: "0", class: "s-number s-number--small", value: attempt.results ?? "", "aria-label": `Results for string ${attempt.n}`,
+      const db = DATABASES[attempt.database] ? DATABASES[attempt.database].split(" (")[0] : "";
+      const results = h("input", { type: "number", min: "0", class: "s-number s-number--small", value: attempt.results ?? "", placeholder: "—",
+        "aria-label": `Results for string ${attempt.n}`,
         onchange: (e) => patch(attempt.n, e.target.value === "" ? { clear_results: true } : { results: Number(e.target.value) }) });
-      const notes = h("textarea", { class: "s-notes", rows: 2, value: attempt.notes || "", placeholder: "What worked, what leaked in", "aria-label": `Evaluation of string ${attempt.n}`,
-        onchange: (e) => patch(attempt.n, { notes: e.target.value }) });
-      const actions = h("div", { class: "s-row-actions" },
-        h("button", { type: "button", class: "btn btn--small", text: attempt.export ? "Check results" : "Add records", onclick: () => { S.attempt = attempt.n; S.analysis = null; go("s-check"); } }),
-        h("button", { type: "button", class: "btn btn--small", text: "Edit in Build", onclick: () => loadIntoBuilder(attempt.n) }),
-        attempt.export ? h("button", { type: "button", class: "btn btn--small", text: "Screen these records", onclick: () => openInScreening(attempt.n) }) : null,
-        deleteButton(attempt.n));
-      body.append(
-        h("tr", { class: `s-log-row s-log-row--${attempt.verdict || "none"}` },
-          h("td", {}, h("strong", { text: `String ${attempt.n}` }),
-            h("div", { class: "hint", text: DATABASES[attempt.database] ? DATABASES[attempt.database].split(" (")[0] : "" }),
-            h("div", { class: "hint s-date", text: attempt.date || "" })),
-          h("td", { class: "num" }, results),
-          h("td", {}, estimateBar(attempt.estimate)),
-          h("td", {}, h("select", { class: "s-verdict", "aria-label": `Verdict for string ${attempt.n}`, onchange: (e) => patch(attempt.n, { verdict: e.target.value }) },
-            ...VERDICT_ORDER.map((key) => h("option", { value: key, text: verdicts[key] || key, selected: (attempt.verdict || "") === key })))),
-          h("td", {}, notes),
-          h("td", {}, actions)),
-        h("tr", { class: `s-log-detail s-log-row--${attempt.verdict || "none"}` },
-          h("td", { colSpan: 6 },
-            h("details", {},
-              h("summary", { text: changed ? `String · ${changed}` : "String" }),
-              h("div", { class: "s-detail-tools" }, h("button", { type: "button", class: "btn btn--small", text: "Copy", onclick: () => copy(attempt.string) })),
-              h("pre", { class: "s-pre", text: attempt.string }),
-              attempt.from_export && attempt.from_export.length ? h("p", { class: "hint", text: `Exclusions picked from the records of the string before: ${attempt.from_export.join(", ")}.` }) : null))));
+      const notes = h("textarea", { class: "s-notes", rows: 1, value: attempt.notes || "", placeholder: "Your evaluation: what worked, what leaked in",
+        "aria-label": `Evaluation of string ${attempt.n}`, onchange: (e) => patch(attempt.n, { notes: e.target.value }) });
+      const verdict = h("select", { class: "s-verdict", "aria-label": `Verdict for string ${attempt.n}`, onchange: (e) => patch(attempt.n, { verdict: e.target.value }) },
+        ...VERDICT_ORDER.map((key) => h("option", { value: key, text: verdicts[key] || key, selected: (attempt.verdict || "") === key })));
+      list.append(h("article", { class: `s-entry s-entry--${attempt.verdict || "none"}` },
+        h("header", { class: "s-entry-head" },
+          h("div", { class: "s-entry-title" },
+            h("strong", { text: `String ${attempt.n}` }),
+            h("span", { class: "s-entry-meta", text: [db, longDay(attempt.date)].filter(Boolean).join(" · ") })),
+          verdict),
+        h("div", { class: "s-entry-found" },
+          h("label", { class: "s-entry-results" }, h("span", { text: "Results" }), results),
+          attempt.estimate ? estimateBar(attempt.estimate) : h("span", { class: "s-entry-none", text: "No records added yet" })),
+        h("details", { class: "s-entry-string" },
+          h("summary", {}, h("span", { text: "Show the string" }), changed ? h("span", { class: "s-entry-changed", text: changed }) : null),
+          h("div", { class: "s-detail-tools" }, h("button", { type: "button", class: "btn btn--small", text: "Copy", onclick: () => copy(attempt.string) })),
+          h("pre", { class: "s-pre", text: attempt.string }),
+          attempt.from_export && attempt.from_export.length ? h("p", { class: "hint", text: `Exclusions picked from the records of the string before: ${attempt.from_export.join(", ")}.` }) : null),
+        notes,
+        h("div", { class: "s-row-actions" },
+          h("button", { type: "button", class: "btn btn--small", text: attempt.export ? "Check results" : "Add records", onclick: () => { S.attempt = attempt.n; S.analysis = null; go("s-check"); } }),
+          h("button", { type: "button", class: "btn btn--small", text: "Edit in Build", onclick: () => loadIntoBuilder(attempt.n) }),
+          attempt.export ? h("button", { type: "button", class: "btn btn--small btn--primary", text: "Screen these records", onclick: () => openInScreening(attempt.n) }) : null,
+          h("span", { class: "s-row-gap" }),
+          deleteButton(attempt.n))));
     }
   }
 
@@ -1139,7 +1149,7 @@
     if (!$("#s-history-panel").hidden) renderHistory();
   }
 
-  window.SearchUI = { go, openHistory, closeHistory, setMode, refreshHistory,
+  window.SearchUI = { go, open: openProject, openHistory, closeHistory, setMode, refreshHistory,
     project: () => S.project, analysis: () => S.analysis, step: () => S.step };
   start();
 })();

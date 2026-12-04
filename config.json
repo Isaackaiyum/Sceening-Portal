@@ -1,5 +1,5 @@
 {
- "build": "2a1df0894965",
+ "build": "7130a4852780",
  "pyodide": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
  "packages": [
   "numpy",

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NTU Singapore · Screening Portal</title>
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="stylesheet" href="app.css?v=2a1df0894965">
+<link rel="stylesheet" href="app.css?v=7130a4852780">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the form</a>
@@ -250,12 +250,7 @@
       </div>
     </header>
     <div class="card s-log-card">
-      <div class="table-scroll">
-        <table class="data s-logtable" id="s-logtable">
-          <thead><tr><th>String</th><th class="num">Results</th><th>Estimate</th><th>Verdict</th><th>Evaluation</th><th></th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
+      <div class="s-loglist" id="s-loglist"></div>
       <p class="history-empty" id="s-log-empty">No strings logged yet. Build one in step 2 and choose Log this string.</p>
     </div>
   </section>
@@ -585,7 +580,7 @@
           <div class="menu-pop">
             <button type="button" class="menu-item" id="export-ris">RIS <small>Zotero, EndNote, Mendeley</small></button>
             <button type="button" class="menu-item" id="export-bib">BibTeX <small>LaTeX</small></button>
-            <button type="button" class="menu-item" id="export-trail">Audit trail <small>Word report of this run: files, settings, decisions, AI prompts</small></button>
+            <button type="button" class="menu-item" id="export-trail">Audit trail <small>Word report: what you did, in order, then each step as it was run</small></button>
             <button type="button" class="menu-item" id="export-methods">Methods paragraph <small>How the screening was done, with its numbers, to paste into a report</small></button>
           </div>
         </details>
@@ -1026,11 +1021,11 @@
 </aside>
 <input type="file" id="restore-file" accept=".zip,application/zip" hidden>
 
-<script src="bridge.js?v=2a1df0894965"></script>
+<script src="bridge.js?v=7130a4852780"></script>
 <script src="echarts.min.js"></script>
-<script src="app.js?v=2a1df0894965"></script>
-<script src="search.js?v=2a1df0894965"></script>
-<script src="papers.js?v=2a1df0894965"></script>
-<script src="tour.js?v=2a1df0894965"></script>
+<script src="app.js?v=7130a4852780"></script>
+<script src="search.js?v=7130a4852780"></script>
+<script src="papers.js?v=7130a4852780"></script>
+<script src="tour.js?v=7130a4852780"></script>
 </body>
 </html>
