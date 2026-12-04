@@ -1449,11 +1449,16 @@ function themeCard(theme) {
     ? h("span", { class: "src-pill src-pill--warn", title: "Papers that also match your keep list. Leaving the theme out would drop them too.",
       text: `${fmt(theme.also_keep)} also on keep list` })
     : null;
-  return h("article", { class: "theme" },
+  return h("article", { class: `theme${theme.about_topic ? " theme--topic" : ""}` },
     h("header", { class: "theme-head" },
       h("label", { class: "theme-name" }, all, h("span", { text: theme.name })),
       h("span", { class: "src-pill src-pill--noise", text: `${fmt(theme.papers)} papers` }),
       keep,
+      theme.about_topic
+        ? h("span", { class: "theme-verdict theme-verdict--topic", title: "Its papers read as much like your brief as the rest: probably a setting, group or approach within your field. Leave it out only if your review excludes it.", text: "Mostly on your topic" })
+        : theme.closeness !== undefined
+          ? h("span", { class: "theme-verdict", title: "Its papers read clearly less like your brief than the rest. Check a few with Papers before leaving it out.", text: "Likely noise" })
+          : null,
       papers),
     theme.examples && theme.examples.length
       ? h("p", { class: "theme-seen" }, "Seen as ", ...theme.examples.slice(0, 3).flatMap((p, i) => [i ? ", " : "", h("q", { text: p })]))
@@ -3115,6 +3120,10 @@ async function loadSample() {
    bar darkens a little once the page scrolls. Nothing moves for people who ask their computer for less motion. */
 function wireMotion() {
   addEventListener("scroll", () => document.body.classList.toggle("is-scrolled", scrollY > 8), { passive: true });
+  // A step's entrance plays once a visit: after it has played, coming back to the step shows it straight away.
+  document.addEventListener("animationend", (event) => {
+    if (event.animationName === "step-in" && event.target.classList.contains("step")) event.target.classList.add("was-shown");
+  });
   if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const seen = new WeakSet();
   const watcher = new IntersectionObserver((entries) => {
@@ -3123,7 +3132,7 @@ function wireMotion() {
       entry.target.classList.add("is-in");
       watcher.unobserve(entry.target);
     }
-  }, { rootMargin: "0px 0px -6% 0px", threshold: 0.04 });
+  }, { rootMargin: "0px 0px -4% 0px", threshold: 0 });
   const scan = () => {
     for (const el of $$(".step.is-current > :not(.step-head)")) {
       if (seen.has(el) || el.hidden) continue;
