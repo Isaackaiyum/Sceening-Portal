@@ -56,7 +56,8 @@ async function start() {
 
   progress("Starting Python…", 0.04);
   const { loadPyodide } = await import(`${indexURL}pyodide.mjs`);
-  pyodide = await loadPyodide({ indexURL, env: { PORTAL_HISTORY_DIR: "/persist/history" } });
+  // Translations made in the browser are kept in /persist too (translations.sqlite, beside the models folder).
+  pyodide = await loadPyodide({ indexURL, env: { PORTAL_HISTORY_DIR: "/persist/history", PORTAL_MODELS_DIR: "/persist/models" } });
 
   progress("Opening your saved runs…", 0.12);
   pyodide.FS.mkdirTree("/persist");

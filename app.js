@@ -866,7 +866,7 @@ function onRulesEdited() {
 
 /* Uploads ----------------------------------------------------------------- */
 
-function setDrop(cardId, { name, meta, busy }) {
+function setDrop(cardId, { name, meta, busy, files, onRemove }) {
   const card = $(cardId);
   const drop = $(".drop", card);
   drop.classList.toggle("is-busy", Boolean(busy));
@@ -874,8 +874,78 @@ function setDrop(cardId, { name, meta, busy }) {
   $(".drop-empty", drop).hidden = Boolean(name);
   const done = $(".drop-done", drop);
   done.hidden = !name;
-  if (name) {
-    done.replaceChildren(h("span", { class: "drop-name", text: name }), h("span", { class: "drop-meta", text: meta || "" }));
+  if (!name) return;
+  // One line per file, each with × to take it out again (a wrong file added by mistake).
+  const rows = files && files.length ? files : [{ name, meta }];
+  done.replaceChildren(...[
+    ...rows.map((file, index) => h("span", { class: "drop-file" },
+      h("span", { class: "drop-file-text" },
+        h("span", { class: "drop-name", text: file.name }),
+        h("span", { class: "drop-meta", text: file.meta || "" })),
+      onRemove ? h("button", {
+        type: "button", class: "drop-remove", title: "Remove this file", "aria-label": `Remove ${file.name}`, text: "×",
+        onclick: (event) => { event.preventDefault(); event.stopPropagation(); onRemove(index, file.name); },
+      }) : null)),
+    rows.length > 1 ? h("span", { class: "drop-meta drop-total", text: `Together: ${meta}` }) : null,
+  ].filter(Boolean));
+}
+
+function showRequirementsCard() {
+  const r = state.requirements;
+  if (!r) { setDrop("#drop-req", {}); $("#add-req").hidden = true; return; }
+  setDrop("#drop-req", {
+    name: r.filename, meta: requirementsMeta(), onRemove: removeRequirements,
+    files: (r.files || []).map((f) => ({ name: f.name, meta: `${fmt(f.words)} words` })),
+  });
+  $("#add-req").hidden = false;
+}
+
+function showDatasetCard() {
+  const d = state.dataset;
+  if (!d) { setDrop("#drop-data", {}); $("#add-data").hidden = true; return; }
+  setDrop("#drop-data", {
+    name: d.filename, meta: datasetMeta(), onRemove: removeDataset,
+    files: (d.files || []).length > 1 ? d.files.map((f) => ({ name: f.name, meta: `${fmt(f.records)} records` })) : null,
+  });
+  $("#add-data").hidden = false;
+}
+
+async function removeRequirements(index, name) {
+  try {
+    const data = await apiJson("/api/remove/requirements", { json: { session: state.session, index } });
+    if (data.requirements) applyRequirements(data.requirements);
+    else {
+      state.requirements = null;
+      state.analysis = null;
+      showRequirementsCard();
+      renderHints({});
+    }
+    showError("#err-req", "");
+    toast(`Removed ${name}.`);
+    await analyze();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function removeDataset(index, name) {
+  try {
+    const data = await apiJson("/api/remove/dataset", { json: { session: state.session, index } });
+    if (data.dataset) applyDataset(data.dataset);
+    else {
+      state.dataset = null;
+      showDatasetCard();
+      renderMapping();
+      renderYearControls(true);
+      $("#year-hist").replaceChildren();
+      markResultsStale();
+      updateActionBar();
+    }
+    showError("#err-data", "");
+    toast(data.cleared_decisions ? `Removed ${name}. Your Keep, Maybe and Reject marks were cleared, because the records moved.` : `Removed ${name}.`);
+    await analyze();
+  } catch (error) {
+    toast(error.message);
   }
 }
 
@@ -903,11 +973,8 @@ async function uploadFiles(kind, files, append = false) {
     await analyze();
   } catch (error) {
     showError(errorId, error.message);
-    if (isReq) {
-      setDrop(card, state.requirements ? { name: state.requirements.filename, meta: requirementsMeta() } : {});
-    } else {
-      setDrop(card, state.dataset ? { name: state.dataset.filename, meta: datasetMeta() } : {});
-    }
+    if (isReq) showRequirementsCard();
+    else showDatasetCard();
   }
 }
 
@@ -927,14 +994,14 @@ function datasetMeta() {
 
 function applyRequirements(data) {
   state.requirements = data;
-  setDrop("#drop-req", { name: data.filename, meta: requirementsMeta() });
-  $("#add-req").hidden = false;
+  showRequirementsCard();
+  // The brief's years (and anything else it rules out) are suggested straight away, before its topics are read.
+  if (data.hints) renderHints(data.hints);
 }
 
 function applyDataset(data) {
   state.dataset = data;
-  setDrop("#drop-data", { name: data.filename, meta: datasetMeta() });
-  $("#add-data").hidden = false;
+  showDatasetCard();
   const notes = $("#dataset-notes");
   notes.textContent = (data.notes || []).join(" ");
   notes.hidden = !(data.notes || []).length;
@@ -1222,11 +1289,13 @@ function renderFactors(data) {
 function renderHints(hints) {
   const yearHint = $("#year-hint");
   const hasYear = hints.year_start !== undefined;
-  yearHint.hidden = !hasYear;
+  const now = currentYears();
+  const applied = hasYear && now.start === hints.year_start && (hints.year_end === undefined || now.end === hints.year_end);
+  yearHint.hidden = !hasYear || applied;
   if (hasYear) {
     const range = hints.year_end !== undefined ? `${hints.year_start} to ${hints.year_end}` : `${hints.year_start} onward`;
     yearHint.replaceChildren(
-      h("span", { text: `Your requirements mention ${range}.` }),
+      h("span", { text: `Your brief mentions ${range}.` }),
       h("button", {
         type: "button", class: "link", text: "Use these years",
         onclick: () => {
@@ -1244,7 +1313,7 @@ function renderHints(hints) {
   reviewsHint.hidden = !showReviews;
   if (showReviews) {
     reviewsHint.replaceChildren(
-      h("span", { text: "Your requirements rule these out." }),
+      h("span", { text: "Your brief rules these out." }),
       h("button", {
         type: "button", class: "link", text: "Turn this on",
         onclick: () => {
@@ -1924,6 +1993,113 @@ function restoreRecordFocus() {
 
 /* Other languages ------------------------------------------------------------- */
 
+/* Translating in the browser: Chrome and Edge (on a computer) have a translator built in, which runs on this computer
+   once a language is downloaded. Used when the offline engine isn't installed, which includes the web version. */
+const BT = {
+  ok: typeof globalThis.Translator !== "undefined" && typeof globalThis.Translator.create === "function",
+  status: {},        // language code -> "available" | "downloadable" | "downloading" | "unavailable"
+  translators: {},   // language code -> a ready translator
+  work: {},          // language code -> { done, total, error, running }
+};
+const BT_CODE = { nb: "no", nn: "no", iw: "he" };
+const btCode = (code) => BT_CODE[code] || code;
+
+async function btCheck(codes) {
+  if (!BT.ok) return;
+  await Promise.all(codes.map(async (code) => {
+    if (BT.translators[code]) { BT.status[code] = "available"; return; }
+    try {
+      BT.status[code] = await Translator.availability({ sourceLanguage: btCode(code), targetLanguage: "en" });
+    } catch {
+      BT.status[code] = "unavailable";
+    }
+  }));
+}
+
+function btTranslator(code, onProgress) {
+  // Must start straight from a click when the language still has to be downloaded.
+  if (BT.translators[code]) return Promise.resolve(BT.translators[code]);
+  const pending = Translator.create({
+    sourceLanguage: btCode(code), targetLanguage: "en",
+    monitor(m) { m.addEventListener("downloadprogress", (e) => onProgress && onProgress(e.loaded)); },
+  }).then((t) => { BT.translators[code] = t; BT.status[code] = "available"; return t; });
+  BT.translators[code] = null;
+  return pending;
+}
+
+async function btTranslate(translator, text) {
+  try {
+    return (await translator.translate(text)).trim();
+  } catch (error) {
+    // Very long text: a sentence at a time.
+    const parts = text.split(/(?<=[.!?;])\s+/).filter(Boolean);
+    if (parts.length < 2) throw error;
+    const out = [];
+    for (const part of parts) out.push((await translator.translate(part)).trim());
+    return out.join(" ");
+  }
+}
+
+async function btSave(code, pairs) {
+  if (!Object.keys(pairs).length) return;
+  await apiJson("/api/translations", { json: { session: state.session, code, pairs } });
+}
+
+async function btTranslateLanguage(code, translatorPromise) {
+  const work = BT.work[code] = { done: 0, total: 0, running: true, error: "", downloading: false };
+  const redraw = () => state.languages.data && renderLanguages(state.languages.data);
+  try {
+    const translator = await (translatorPromise || btTranslator(code, (loaded) => { work.downloading = loaded < 1; work.loaded = loaded; redraw(); }));
+    work.downloading = false;
+    const todo = await apiJson(`/api/translate-todo?session=${state.session}&code=${code}`);
+    work.total = todo.texts.length;
+    redraw();
+    let pairs = {};
+    for (const text of todo.texts) {
+      pairs[text] = await btTranslate(translator, text);
+      work.done += 1;
+      if (Object.keys(pairs).length >= 20) { await btSave(code, pairs); pairs = {}; redraw(); }
+    }
+    await btSave(code, pairs);
+  } catch (error) {
+    work.error = error && error.name === "NotAllowedError"
+      ? "Click Translate again to download this language."
+      : `Couldn't translate: ${(error && error.message) || error}`;
+    if (BT.translators[code] === null) delete BT.translators[code];
+  } finally {
+    work.running = false;
+  }
+}
+
+async function btTranslateLanguages(codes) {
+  // Start every translator now, while the click still counts, then translate one language at a time.
+  const starts = Object.fromEntries(codes.map((code) => [code, btTranslator(code, (loaded) => {
+    const work = BT.work[code] || (BT.work[code] = { done: 0, total: 0, running: true, error: "" });
+    work.downloading = loaded < 1;
+    work.loaded = loaded;
+    if (state.languages.data) renderLanguages(state.languages.data);
+  })]));
+  for (const promise of Object.values(starts)) promise.catch(() => {});
+  for (const code of codes) await btTranslateLanguage(code, starts[code]);
+  await loadLanguages(false);
+  loadRecords();
+}
+
+async function btTranslateTitle(row, host) {
+  const button = host.querySelector("button");
+  if (button) { button.disabled = true; button.textContent = "Translating…"; }
+  try {
+    const translator = await btTranslator(row.lang);
+    const english = await btTranslate(translator, row.title);
+    await btSave(row.lang, { [row.title]: english });
+    row.title_en = english;
+    host.replaceWith(translationLine(row));
+  } catch (error) {
+    if (button) { button.disabled = false; button.textContent = "Translate"; }
+    toast(error && error.name === "NotAllowedError" ? "Click Translate again to download this language." : `Couldn't translate: ${(error && error.message) || error}`);
+  }
+}
+
 const googleTranslateUrl = (lang, text) =>
   `https://translate.google.com/?sl=${encodeURIComponent(lang || "auto")}&tl=en&op=translate&text=${encodeURIComponent(text.slice(0, 4500))}`;
 
@@ -1934,23 +2110,37 @@ function translationLine(row) {
   if (row.title_en) {
     return h("span", { class: "rec-english", lang: "en" }, badge, h("span", { class: "rec-english-text", text: row.title_en }));
   }
-  return h("span", { class: "rec-english is-missing" }, badge,
-    h("button", { type: "button", class: "link", text: "Translate offline", onclick: (event) => { stop(event); showLanguageCard(); } }),
+  const canHere = BT.ok && BT.status[row.lang] && BT.status[row.lang] !== "unavailable" && !row.can_translate;
+  const line = h("span", { class: "rec-english is-missing" }, badge,
+    canHere
+      ? h("button", { type: "button", class: "link", text: "Translate", title: "Translate this title here, with your browser's built-in translator",
+        onclick: (event) => { stop(event); btTranslateTitle(row, line); } })
+      : h("button", { type: "button", class: "link", text: WEB && !BT.ok ? "How to translate" : "Translate offline", onclick: (event) => { stop(event); showLanguageCard(); } }),
     h("a", { class: "link ext", href: googleTranslateUrl(row.lang, row.title), target: "_blank", rel: "noopener noreferrer",
       title: "Opens Google Translate in a new tab. The title is sent to Google.", onclick: stop, text: "Google Translate" }));
+  return line;
 }
 
-async function loadRecordTranslation(row, host) {
-  let data;
-  try {
-    data = await apiJson(`/api/translate-record?session=${state.session}&row=${row.index}`);
-  } catch {
-    return;
+async function loadRecordTranslation(row, host, known = null) {
+  let data = known;
+  if (!data) {
+    try {
+      data = await apiJson(`/api/translate-record?session=${state.session}&row=${row.index}`);
+    } catch {
+      return;
+    }
   }
   const parts = [];
   if (data.title_en && data.title_lang !== "en") parts.push(h("dt", { text: "Title in English" }), h("dd", { lang: "en", text: data.title_en }));
   if (data.abstract_en && data.abstract_lang !== "en") parts.push(h("dt", { text: "Abstract in English" }), h("dd", { lang: "en", text: data.abstract_en }));
-  if (data.missing_names && data.missing_names.length && !WEB) {
+  const missing = data.missing || [];
+  if (missing.length) await btCheck(missing);
+  const here = BT.ok && missing.length && missing.every((code) => BT.status[code] && BT.status[code] !== "unavailable");
+  if (here) {
+    parts.push(h("dt", { text: "Translation" }), h("dd", {},
+      `This record is in ${data.missing_names.join(" and ")}. `,
+      h("button", { type: "button", class: "btn btn--small", text: "Translate this record", onclick: (event) => translateRecordHere(event, data, row, host) })));
+  } else if (missing.length && !WEB) {
     parts.push(h("dt", { text: "Translation" }), h("dd", {},
       `This record is in ${data.missing_names.join(" and ")}. `,
       h("button", { type: "button", class: "link", text: "Download the model", onclick: showLanguageCard }),
@@ -1959,6 +2149,32 @@ async function loadRecordTranslation(row, host) {
   if (!parts.length) return;
   host.replaceChildren(h("p", { class: "rec-translated-head", text: "Machine translation, made on this computer" }), h("dl", { class: "rec-fields" }, parts));
   host.hidden = false;
+}
+
+async function translateRecordHere(event, data, row, host) {
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.textContent = "Translating…";
+  try {
+    const jobs = [];
+    if (!data.title_en && data.title && data.title_lang !== "en") jobs.push(["title_en", data.title_lang, data.title]);
+    if (!data.abstract_en && data.abstract && data.abstract_lang !== "en") jobs.push(["abstract_en", data.abstract_lang, data.abstract]);
+    const starts = jobs.map(([, code]) => btTranslator(code));  // all started from the click
+    for (let i = 0; i < jobs.length; i++) {
+      const [key, code, text] = jobs[i];
+      const english = await btTranslate(await starts[i], text);
+      await btSave(code, { [text]: english });
+      data[key] = english;
+    }
+    data.missing = [];
+    data.missing_names = [];
+    if (data.title_en) row.title_en = data.title_en;
+    await loadRecordTranslation(row, host, data);
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "Translate this record";
+    toast(error && error.name === "NotAllowedError" ? "Click again to download this language." : `Couldn't translate: ${(error && error.message) || error}`);
+  }
 }
 
 function renderLanguageFilter() {
@@ -1995,7 +2211,10 @@ async function loadLanguages(checkDownloads = true) {
   }
   const before = state.languages.data;
   state.languages.data = data;
+  const known = JSON.stringify(BT.status);
+  if (!data.engine) await btCheck(data.languages.filter((l) => l.code !== "en").map((l) => l.code));
   renderLanguages(data);
+  if (JSON.stringify(BT.status) !== known) loadRecords();  // titles can now get a Translate button
   // Refresh the visible titles when a model has just been installed or a bulk run finished.
   const installedNow = data.languages.filter((l) => l.installed).map((l) => l.code).join();
   const installedBefore = before ? before.languages.filter((l) => l.installed).map((l) => l.code).join() : installedNow;
@@ -2013,17 +2232,21 @@ function renderLanguages(data) {
   if (!others.length) return;
   const total = others.reduce((n, l) => n + l.count, 0);
   $("#lang-summary").textContent = `${fmt(total)} ${total === 1 ? "title" : "titles"} in ${others.length} ${others.length === 1 ? "language" : "languages"}: ${others.slice(0, 4).map((l) => l.name).join(", ")}${others.length > 4 ? "…" : ""}`;
+  const notEnglish = `${fmt(total)} ${total === 1 ? "title is" : "titles are"} not in English.`;
   const intro = data.engine
-    ? `${fmt(total)} ${total === 1 ? "title is" : "titles are"} not in English. Translations are made on this computer, so nothing is sent anywhere. Each language needs a one-time model download of about 100 MB.`
-    : WEB
-      ? `${fmt(total)} ${total === 1 ? "title is" : "titles are"} not in English. The web version can't translate inside the browser, so use the Google Translate link on each record. The desktop version (Papers step) can translate them offline.`
-      : `${fmt(total)} ${total === 1 ? "title is" : "titles are"} not in English. The offline translation engine is not installed, so the Google Translate links on each record are the only option for now. See "Translations" in the README to install it.`;
+    ? `${notEnglish} Translations are made on this computer, so nothing is sent anywhere. Each language needs a one-time model download of about 100 MB.`
+    : BT.ok
+      ? `${notEnglish} Your browser has a translator built in: click Translate for a language and its titles get English versions right here. The first time, the browser downloads that language (once). After that it translates on this computer, without sending the titles anywhere. The English goes into the workbook's title_english column.`
+      : WEB
+        ? `${notEnglish} To translate them here, open the portal in Chrome or Edge on a computer: both have a translator built in. In this browser, use the Google Translate link on each record.`
+        : `${notEnglish} To translate them here, open the portal in Chrome or Edge, which have a translator built in, or install the offline engine (see "Translations" in the README). Until then, each record has a Google Translate link.`;
   $("#lang-intro").textContent = intro;
   showError("#lang-error", data.index_error || "");
   $("#lang-table tbody").replaceChildren(...others.map((l) => h("tr", {},
     h("td", {}, h("button", { type: "button", class: "link", text: l.name, title: `Show only ${l.name} records`, onclick: () => filterLanguage(l.code) })),
     h("td", { class: "num", text: fmt(l.count) }),
     h("td", {}, languageAction(l, data)))));
+  if (!data.engine) { renderBrowserTranslateAll(others); $("#lang-folder").textContent = ""; return; }
   const ready = others.filter((l) => l.installed);
   const button = $("#translate-all");
   const job = data.job || {};
@@ -2039,7 +2262,53 @@ function renderLanguages(data) {
   $("#lang-folder").textContent = data.engine ? `Models are saved in ${data.models_folder}` : "";
 }
 
+function renderBrowserTranslateAll(others) {
+  const button = $("#translate-all");
+  const status = $("#translate-status");
+  const running = Object.values(BT.work).some((w) => w.running);
+  const ready = BT.ok ? others.filter((l) => ["available", "downloadable", "downloading"].includes(BT.status[l.code]) && (l.translated || 0) < l.count) : [];
+  const left = ready.reduce((n, l) => n + l.count - (l.translated || 0), 0);
+  button.hidden = !ready.length;
+  button.disabled = running;
+  button.textContent = ready.length === 1 ? `Translate all ${fmt(left)} ${ready[0].name} titles` : `Translate all ${fmt(left)} titles`;
+  const done = others.reduce((n, l) => n + (l.translated || 0), 0);
+  status.textContent = running ? "Translating in your browser…"
+    : done ? `${fmt(done)} titles have English versions. They show on the records and in the workbook's title_english column.`
+      : "";
+}
+
+function browserLanguageAction(l) {
+  const work = BT.work[l.code];
+  const total = l.count;
+  const translated = l.translated || 0;
+  if (work && work.running) {
+    if (work.downloading || !work.total) {
+      const pctDone = Math.round((work.loaded || 0) * 100);
+      return h("span", { class: "lang-state" },
+        h("span", { class: "lang-progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pctDone), "aria-label": `${l.name} download` },
+          h("span", { style: `width:${pctDone}%` })),
+        h("span", { class: "hint", text: work.downloading ? `Downloading ${l.name}… ${pctDone}%` : "Starting…" }));
+    }
+    const pctDone = Math.round((work.done / Math.max(1, work.total)) * 100);
+    return h("span", { class: "lang-state" },
+      h("span", { class: "lang-progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pctDone), "aria-label": `${l.name} translation` },
+        h("span", { style: `width:${pctDone}%` })),
+      h("span", { class: "hint", text: `Translating ${fmt(work.done)} of ${fmt(work.total)}` }));
+  }
+  if (translated >= total) return h("span", { class: "lang-state" }, h("span", { class: "lang-ok", text: `All ${fmt(total)} translated` }));
+  if (!BT.ok) return h("span", { class: "hint", text: WEB ? "Needs Chrome or Edge on a computer" : "Engine not installed" });
+  const availability = BT.status[l.code];
+  if (!availability || availability === "unavailable") {
+    return h("span", { class: "hint", text: "Your browser can't translate this language. Use Google Translate on each record." });
+  }
+  return h("span", { class: "lang-state" },
+    h("button", { type: "button", class: "btn btn--small", text: translated ? `Translate the other ${fmt(total - translated)}` : "Translate",
+      onclick: () => btTranslateLanguages([l.code]) }),
+    h("span", { class: "hint", text: work && work.error ? work.error : translated ? `${fmt(translated)} done` : availability === "downloadable" ? "Downloads the language once" : "" }));
+}
+
 function languageAction(l, data) {
+  if (!data.engine) return browserLanguageAction(l);
   const d = l.download;
   if (l.installed) {
     return h("span", { class: "lang-state" }, h("span", { class: "lang-ok", text: "Installed" }),
@@ -2053,7 +2322,6 @@ function languageAction(l, data) {
         h("span", { style: `width:${d.state === "installing" ? 100 : pctDone}%` })),
       h("span", { class: "hint", text: label }));
   }
-  if (!data.engine) return h("span", { class: "hint", text: "Engine not installed" });
   if (!l.downloadable) return h("span", { class: "hint", text: data.index_error ? "Unavailable offline" : "No model for this language" });
   return h("span", { class: "lang-state" },
     h("button", { type: "button", class: "btn btn--small", text: d && d.state === "error" ? "Try again" : "Download model", onclick: () => installLanguage(l) }),
@@ -2080,6 +2348,12 @@ async function removeLanguage(l) {
 }
 
 async function translateAll() {
+  const data = state.languages.data;
+  if (data && !data.engine) {
+    const codes = data.languages.filter((l) => l.code !== "en" && ["available", "downloadable", "downloading"].includes(BT.status[l.code]) && (l.translated || 0) < l.count).map((l) => l.code);
+    if (codes.length) await btTranslateLanguages(codes);
+    return;
+  }
   try {
     await apiJson("/api/translate-all", { json: { session: state.session } });
   } catch (error) {
@@ -2383,7 +2657,8 @@ async function showMethods() {
     return;
   }
   $("#methods-text").value = data.text;
-  $("#methods-dialog").showModal();
+  $("#methods-backdrop").hidden = false;
+  $("#methods-dialog").show();
   $("#methods-text").scrollTop = 0;
   $("#methods-copy").focus();
 }
@@ -2836,6 +3111,36 @@ async function loadSample() {
   }
 }
 
+/* Motion: parts of a step further down the page rise into place the first time they are scrolled to, and the top
+   bar darkens a little once the page scrolls. Nothing moves for people who ask their computer for less motion. */
+function wireMotion() {
+  addEventListener("scroll", () => document.body.classList.toggle("is-scrolled", scrollY > 8), { passive: true });
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const seen = new WeakSet();
+  const watcher = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("is-in");
+      watcher.unobserve(entry.target);
+    }
+  }, { rootMargin: "0px 0px -6% 0px", threshold: 0.04 });
+  const scan = () => {
+    for (const el of $$(".step.is-current > :not(.step-head)")) {
+      if (seen.has(el) || el.hidden) continue;
+      const box = el.getBoundingClientRect();
+      if (!box.height) continue;  // not shown yet; looked at again when it is
+      seen.add(el);
+      if (box.top < innerHeight * 0.9) continue;  // already on screen: shown as it is
+      el.classList.add("rise");
+      watcher.observe(el);
+    }
+  };
+  let timer = null;
+  new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(scan, 150); })
+    .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "hidden"] });
+  scan();
+}
+
 async function init() {
   const [meta, session] = await Promise.all([
     apiJson("/api/meta"),
@@ -2886,6 +3191,7 @@ async function init() {
   wireHistory();
   wirePilot();
   setTimeout(() => window.PortalTour && window.PortalTour.offer(), 1200);
+  wireMotion();
   wireReveal();
   wireStepNav();
   renderYearControls(false);
@@ -2898,7 +3204,10 @@ async function init() {
     showMethods();
   });
   $("#methods-copy").addEventListener("click", copyMethods);
-  $("#methods-close").addEventListener("click", () => $("#methods-dialog").close());
+  const closeMethods = () => { $("#methods-dialog").close(); $("#methods-backdrop").hidden = true; };
+  $("#methods-close").addEventListener("click", closeMethods);
+  $("#methods-backdrop").addEventListener("click", closeMethods);
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && $("#methods-dialog").open) closeMethods(); });
 
   $("#year-reset").addEventListener("click", () => {
     if (!state.yearBounds) return;

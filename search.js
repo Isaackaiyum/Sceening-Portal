@@ -1139,6 +1139,7 @@
     if (!$("#s-history-panel").hidden) renderHistory();
   }
 
-  window.SearchUI = { go, openHistory, closeHistory, setMode, refreshHistory };
+  window.SearchUI = { go, openHistory, closeHistory, setMode, refreshHistory,
+    project: () => S.project, analysis: () => S.analysis, step: () => S.step };
   start();
 })();
