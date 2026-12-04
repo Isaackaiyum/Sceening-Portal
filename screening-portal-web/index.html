@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NTU Singapore · Screening Portal</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="app.css?v=7130a4852780">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the form</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#step-files" id="brand" title="Back to step 1">
+      <img src="ntu-logo-white.png" alt="Nanyang Technological University Singapore" width="147" height="56">
+    </a>
+    <nav class="steps" id="search-steps" aria-label="Search steps" hidden>
+      <a href="#s-brief" data-sstep="s-brief"><span>1</span> Brief</a>
+      <a href="#s-build" data-sstep="s-build"><span>2</span> Build</a>
+      <a href="#s-check" data-sstep="s-check"><span>3</span> Check results</a>
+      <a href="#s-log" data-sstep="s-log"><span>4</span> Log</a>
+    </nav>
+    <nav class="steps" id="screen-steps" aria-label="Steps">
+      <a href="#step-files" data-step="step-files"><span>1</span> Upload</a>
+      <a href="#step-limits" data-step="step-limits"><span>2</span> Filters</a>
+      <a href="#step-rules" data-step="step-rules"><span>3</span> Topics</a>
+      <a href="#step-results" data-step="step-results"><span>4</span> Results</a>
+      <a href="#step-ai" data-step="step-ai"><span>5</span> AI check</a>
+      <a href="#step-papers" data-step="step-papers"><span>6</span> Papers</a>
+    </nav>
+    <div class="topbar-tools">
+    <details class="menu tour-menu" id="tour-menu">
+      <summary class="history-btn" aria-label="Walkthrough">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.2 7.2l5 2.8-5 2.8z" fill="currentColor"/></svg>
+        <span class="history-btn-label">Walkthrough</span>
+      </summary>
+      <div class="menu-pop tour-menu-pop">
+        <button type="button" class="menu-item" data-tour="search">Search builder walkthrough</button>
+        <button type="button" class="menu-item" data-tour="screening">Screening walkthrough</button>
+      </div>
+    </details>
+    <button type="button" class="history-btn" id="history-open" aria-haspopup="dialog" aria-controls="history-panel">
+      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 5.8V10l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span class="history-btn-label">History</span> <span class="history-count" id="history-count" hidden></span>
+    </button>
+    </div>
+  </div>
+  <nav class="modebar" aria-label="Part of the app">
+    <div class="modebar-inner">
+      <button type="button" class="mode-tab" data-mode="search" id="mode-search"><span class="mode-num">1</span><span class="mode-name">Search builder</span><span class="mode-side">Make and refine the Boolean string</span></button>
+      <button type="button" class="mode-tab" data-mode="screening" id="mode-screening"><span class="mode-num">2</span><span class="mode-name">Screening</span><span class="mode-side">Screen the records it found</span></button>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap" id="search-main" hidden>
+
+  <!-- Search step 1 -->
+  <section id="s-brief" class="step is-current" aria-labelledby="h-s-brief">
+    <header class="step-head">
+      <p class="eyebrow">Search builder · Step 1 of 4</p>
+      <h2 id="h-s-brief">Start from your brief</h2>
+      <p class="step-lead">The app reads the brief and suggests a Boolean string. You then try it in the database, bring the records back here, and refine it until the results are clean.</p>
+    </header>
+    <div class="grid-2 grid-2--top">
+      <div class="card dropcard" id="s-drop">
+        <h3>Project brief</h3>
+        <p class="hint">Word (.docx) or text file, such as the proposal. Only the part about the project is used: budgets, CVs and references are skipped.</p>
+        <label class="drop" for="s-file">
+          <input id="s-file" type="file" accept=".docx,.txt,.md" class="visually-hidden">
+          <span class="drop-empty"><strong>Choose a file</strong> or drop it here</span>
+        </label>
+        <p class="hint s-or">Or type a few lines about the review:</p>
+        <textarea id="s-text" rows="4" class="s-textarea" placeholder="For example: leadership competencies of academic staff in universities. Not about students or schools."></textarea>
+        <p class="error" id="s-err" role="alert" hidden></p>
+      </div>
+      <div class="card">
+        <h3><label for="s-db">Database you will search</label></h3>
+        <p class="hint">The string is written in this database's syntax. You can switch later, and every other database's version is shown too.</p>
+        <select id="s-db" class="s-select"></select>
+        <div class="s-recent" id="s-recent" hidden>
+          <h3>Continue a search</h3>
+          <ol class="s-recent-list" id="s-recent-list"></ol>
+          <button type="button" class="link" id="s-all-history">All searches</button>
+        </div>
+      </div>
+    </div>
+    <div class="files-below">
+      <button type="button" class="link" id="s-sample">No brief yet? Try the sample brief</button>
+    </div>
+  </section>
+
+  <!-- Search step 2 -->
+  <section id="s-build" class="step" aria-labelledby="h-s-build">
+    <header class="step-head step-head--row">
+      <div>
+        <p class="eyebrow">Search builder · Step 2 of 4</p>
+        <h2 id="h-s-build">Build the search</h2>
+        <p class="step-lead" id="s-build-lead">Each bracket is one idea, with its words joined by OR. Brackets are joined by AND. Words to leave out go after NOT.</p>
+      </div>
+      <button type="button" class="link link--muted" id="s-reset">Back to the suggestion</button>
+    </header>
+
+    <div class="card s-string-card">
+      <div class="card-head">
+        <h3><label for="s-string">Search string</label></h3>
+        <div class="s-string-tools">
+          <label class="visually-hidden" for="s-db2">Database</label>
+          <select id="s-db2" class="s-select s-select--small"></select>
+          <button type="button" class="btn btn--small btn--primary" id="s-copy">Copy</button>
+        </div>
+      </div>
+      <textarea id="s-string" class="s-string" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <p class="hint" id="s-string-note">Edit the brackets below, or type in this box. Copy gives one line, ready to paste into the database's advanced search.</p>
+      <div class="notice notice--warn" id="s-warnings" hidden></div>
+      <details class="s-others" id="s-others">
+        <summary>The same search for other databases</summary>
+        <div id="s-others-list"></div>
+      </details>
+    </div>
+
+    <div id="s-blocks" class="s-blocks"></div>
+    <button type="button" class="btn btn--small" id="s-add-block">Add a bracket</button>
+
+    <div class="card card--drop s-excl">
+      <div class="card-head"><h3>Leave out (NOT)</h3></div>
+      <p class="hint">A record with one of these words in the field shown is left out. Title is the safest place; title and abstract removes more, including papers that only mention the word in passing.</p>
+      <div class="chips" id="s-excl-list"></div>
+      <div class="s-add-row">
+        <input type="text" id="s-excl-input" placeholder='Add a word, such as student* or "high school"' aria-label="Word to leave out">
+        <select id="s-excl-field" aria-label="Field for the word to leave out"></select>
+        <button type="button" class="btn btn--small" id="s-excl-add">Add</button>
+      </div>
+    </div>
+
+    <div class="card" id="s-limits-card" hidden>
+      <h3>Set these in the database's filters</h3>
+      <p class="hint">Your brief states these limits. Most databases set them with filters beside the search box rather than in the string.</p>
+      <ul class="s-limits" id="s-limits"></ul>
+    </div>
+
+    <details class="card disclosure more" id="s-versions-card" open>
+      <summary>Other versions to try <span class="summary-side">The same brackets, searched in other fields</span></summary>
+      <div class="more-body" id="s-versions"></div>
+    </details>
+  </section>
+
+  <!-- Search step 3 -->
+  <section id="s-check" class="step" aria-labelledby="h-s-check">
+    <header class="step-head step-head--row">
+      <div>
+        <p class="eyebrow">Search builder · Step 3 of 4</p>
+        <h2 id="h-s-check">Check the results</h2>
+        <p class="step-lead">Run the string in the database, export the records as CSV, and add the file here. The app finds the words that brought in noise.</p>
+      </div>
+      <label class="s-attempt-pick">String <select id="s-attempt"></select></label>
+    </header>
+    <div class="card">
+      <details class="s-attempt-string"><summary id="s-attempt-summary">Show the string</summary><pre id="s-attempt-text" class="s-pre"></pre></details>
+      <div class="grid-2 grid-2--top s-check-inputs">
+        <div>
+          <h3><label for="s-results">How many results did the database show?</label></h3>
+          <input type="number" id="s-results" min="0" step="1" class="s-number" placeholder="e.g. 701">
+        </div>
+        <div class="dropcard" id="s-export-drop">
+          <h3>Records exported from the database</h3>
+          <label class="drop" for="s-export">
+            <input id="s-export" type="file" multiple accept=".csv,.tsv,.xlsx,.xlsm,.txt" class="visually-hidden">
+            <span class="drop-empty"><strong>Choose the CSV</strong> or drop it here</span>
+          </label>
+          <p class="hint">In EBSCO: select all results, then Export, CSV. Add several files if the database exports in parts.</p>
+          <button type="button" class="link" id="s-sample-export">No export yet? Try the sample export (made for the sample brief)</button>
+          <p class="error" id="s-export-err" role="alert" hidden></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="s-analysis" hidden>
+      <div class="s-tiles" id="s-tiles"></div>
+      <p class="hint s-estimate-note">An estimate from words alone. A paper counts as noise when its title or keywords have a word below, and as unclear when its title has none of your brief's key words. Open a number to see the papers.</p>
+      <div id="s-tile-papers"></div>
+      <div class="notice notice--warn" id="s-diagnostics" hidden></div>
+
+      <div class="card">
+        <div class="card-head"><h3>Words to leave out</h3><span class="hint" id="s-noise-count"></span></div>
+        <p class="hint">Tick the words to leave out of the next string, one at a time or all at once. Choose where each word is looked for, or change them all from the column heading. Open a word to see its papers first.</p>
+
+        <div class="s-group s-group--noise">
+          <h4>On papers that look like noise <span class="s-group-n" id="s-noise-n"></span></h4>
+          <p class="hint">Words on the records that look least like your brief. The strongest are ticked.</p>
+        </div>
+        <table class="data s-noise" id="s-noise">
+          <thead><tr>
+            <th class="narrow"><label class="s-all"><input type="checkbox" id="s-noise-all" aria-label="Tick every word on noise papers"><span>All</span></label></th>
+            <th>Word</th><th class="num">Papers</th><th class="num">Look on-topic</th>
+            <th><select id="s-noise-field" aria-label="Field for every word on noise papers"></select></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+
+        <div class="s-group s-group--unclear" id="s-unclear-head">
+          <h4>On unclear papers <span class="s-group-n" id="s-unclear-n"></span></h4>
+          <p class="hint">Unclear papers have none of your brief's key words in the title. Some may still be papers you want, so none of these is ticked. Open a word to check.</p>
+        </div>
+        <table class="data s-noise" id="s-unclear">
+          <thead><tr>
+            <th class="narrow"><label class="s-all"><input type="checkbox" id="s-unclear-all" aria-label="Tick every word on unclear papers"><span>All</span></label></th>
+            <th>Word</th><th class="num">Papers</th><th class="num">Look on-topic</th>
+            <th><select id="s-unclear-field" aria-label="Field for every word on unclear papers"></select></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+
+        <div class="s-group s-group--themes" id="s-themes-head" hidden>
+          <h4>Themes your brief never mentions <span class="s-group-n" id="s-themes-n"></span></h4>
+          <p class="hint">Groups of words that keep turning up on the same papers, none of them in your brief: often a kind of institution, profession or setting. These papers can look on-topic, so none is ticked. Tick a theme to leave out all its words, or open it to tick single words.</p>
+        </div>
+        <table class="data s-noise s-themes" id="s-themes" hidden>
+          <thead><tr>
+            <th class="narrow"><label class="s-all"><input type="checkbox" id="s-themes-all" aria-label="Tick every theme"><span>All</span></label></th>
+            <th>Theme and its words</th><th class="num">Papers</th><th class="num">Look on-topic</th>
+            <th><select id="s-themes-field" aria-label="Field for every theme word"></select></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="s-effect" id="s-effect" aria-live="polite"></p>
+      </div>
+
+      <div class="card" id="s-adds-card" hidden>
+        <h3>Words to consider adding</h3>
+        <p class="hint">Words that appear more often on the records that look on-topic than on the rest, and that the string does not search for yet. Adding a word finds new records, so its effect shows only after you run the string again.</p>
+        <div class="s-adds" id="s-adds"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Search step 4 -->
+  <section id="s-log" class="step step--wide" aria-labelledby="h-s-log">
+    <header class="step-head step-head--row">
+      <div>
+        <p class="eyebrow">Search builder · Step 4 of 4</p>
+        <h2 id="h-s-log">Search log</h2>
+        <p class="step-lead">Every string you logged, with its results. Mark the one you use as Best so far, then open its records in Screening.</p>
+      </div>
+      <div class="s-log-tools">
+        <button type="button" class="btn btn--small" id="s-dl-log">Download log (Excel)</button>
+        <button type="button" class="btn btn--small" id="s-dl-trail">Download audit trail (Word)</button>
+      </div>
+    </header>
+    <div class="card s-log-card">
+      <div class="s-loglist" id="s-loglist"></div>
+      <p class="history-empty" id="s-log-empty">No strings logged yet. Build one in step 2 and choose Log this string.</p>
+    </div>
+  </section>
+</main>
+
+<main class="wrap" id="main">
+
+  <!-- Step 1 -->
+  <section id="step-files" class="step is-current" aria-labelledby="h-files">
+    <header class="step-head">
+      <p class="eyebrow">Step 1 of 6</p>
+      <h2 id="h-files">Upload your files</h2>
+      <p class="step-lead">Add your project brief and the records you exported from your database.</p>
+    </header>
+
+    <div class="grid-2">
+      <div class="card dropcard" id="drop-req">
+        <h3>Project brief</h3>
+        <p class="hint">Word (.docx) or text file, such as the proposal. You can add more than one.</p>
+        <label class="drop" for="file-req">
+          <input id="file-req" type="file" multiple accept=".docx,.txt,.md" class="visually-hidden">
+          <span class="drop-empty"><strong>Choose files</strong> or drop them here</span>
+          <span class="drop-done" hidden></span>
+        </label>
+        <p class="error" id="err-req" role="alert" hidden></p>
+        <button type="button" class="link add-file" id="add-req" hidden>Add another brief</button>
+        <input id="file-req-add" type="file" multiple accept=".docx,.txt,.md" class="visually-hidden">
+      </div>
+      <div class="card dropcard" id="drop-data">
+        <h3>Records</h3>
+        <p class="hint">CSV or Excel export from Scopus, Web of Science, EBSCO or similar. You can add more than one.</p>
+        <label class="drop" for="file-data">
+          <input id="file-data" type="file" multiple accept=".csv,.tsv,.xlsx,.xlsm" class="visually-hidden">
+          <span class="drop-empty"><strong>Choose files</strong> or drop them here</span>
+          <span class="drop-done" hidden></span>
+        </label>
+        <p class="error" id="err-data" role="alert" hidden></p>
+        <button type="button" class="link add-file" id="add-data" hidden>Add another export</button>
+        <input id="file-add" type="file" multiple accept=".csv,.tsv,.xlsx,.xlsm" class="visually-hidden">
+      </div>
+    </div>
+
+    <div class="files-below">
+      <button type="button" class="link" id="load-sample">No files yet? Try the sample files</button>
+      <span class="files-below-side">
+        <button type="button" class="link link--muted" id="save-settings">Save settings</button>
+        <button type="button" class="link link--muted" id="load-settings">Load settings</button>
+      </span>
+      <input id="file-settings" type="file" accept=".json,application/json" class="visually-hidden">
+    </div>
+    <p class="note" id="dataset-notes" hidden></p>
+
+    <details class="card disclosure" id="mapping-card" hidden>
+      <summary>Columns used <span class="summary-side" id="mapping-summary"></span></summary>
+      <p class="hint">Detected from the column names and contents. Change any that look wrong.</p>
+      <div class="mapping" id="mapping"></div>
+    </details>
+  </section>
+
+  <!-- Step 2 -->
+  <section id="step-limits" class="step" aria-labelledby="h-limits">
+    <header class="step-head">
+      <p class="eyebrow">Step 2 of 6</p>
+      <h2 id="h-limits">Choose what to leave out</h2>
+      <p class="step-lead">The defaults suit most reviews. Change only what you need.</p>
+    </header>
+
+    <div class="card stack">
+      <div class="setting">
+        <div class="setting-head">
+          <h3>Years</h3>
+          <button type="button" class="link" id="year-reset" hidden>Use the full range</button>
+        </div>
+        <div class="year-row">
+          <label class="field field--short"><span>From</span><input id="year-start" type="number" inputmode="numeric" min="1500" max="2100" step="1"></label>
+          <label class="field field--short"><span>To</span><input id="year-end" type="number" inputmode="numeric" min="1500" max="2100" step="1"></label>
+          <div class="year-hist" id="year-hist" aria-hidden="true"></div>
+        </div>
+        <p class="hint" id="year-note"></p>
+        <div class="suggestion" id="year-hint" hidden></div>
+      </div>
+
+      <div class="setting setting--row">
+        <div>
+          <h3 id="reviews-label">Leave out books, book reviews and editorials</h3>
+          <p class="hint">Review articles, such as systematic reviews, stay in.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="exclude-reviews" aria-labelledby="reviews-label"><span aria-hidden="true"></span></label>
+      </div>
+      <div class="suggestion" id="reviews-hint" hidden></div>
+
+      <div class="setting" id="duplicates-setting" hidden>
+        <div class="setting--row">
+          <div>
+            <h3 id="dup-label">Leave out duplicates</h3>
+            <p class="hint" id="dup-note"></p>
+          </div>
+          <label class="switch"><input type="checkbox" id="exclude-duplicates" aria-labelledby="dup-label"><span aria-hidden="true"></span></label>
+        </div>
+      </div>
+
+      <div class="setting">
+        <div class="setting--row">
+          <div>
+            <h3 id="nations-label">Leave out studies about certain countries</h3>
+            <p class="hint">A paper is left out only when the one country it names is on your list. Papers naming two or more countries stay in.</p>
+          </div>
+          <label class="switch"><input type="checkbox" id="exclude-nations" data-reveal="nations-body" aria-labelledby="nations-label"><span aria-hidden="true"></span></label>
+        </div>
+        <div class="reveal" id="nations-body" hidden>
+          <div id="nations"></div>
+          <div class="found" id="nations-found" hidden></div>
+          <label class="field field--inline">
+            <span>Add a whole region</span>
+            <select id="nation-group"><option value="">Choose a region</option></select>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <details class="card disclosure more" id="more-filters">
+      <summary>More filters <span class="summary-side">Extra keywords, strict matching, regions, universities, places</span></summary>
+      <div class="stack more-body">
+        <div class="setting">
+          <h3><label for="custom-keywords-input">Extra keywords to keep</label></h3>
+          <p class="hint">Papers mentioning these are kept, like a topic in step 3. Press Enter after each one.</p>
+          <div id="custom-keywords"></div>
+        </div>
+
+        <div class="setting setting--row">
+          <div>
+            <h3 id="strict-label">Keep only papers that match a topic</h3>
+            <p class="hint">When this is off, papers that pass every filter are kept even if they match no topic.</p>
+          </div>
+          <label class="switch"><input type="checkbox" id="strict" aria-labelledby="strict-label"><span aria-hidden="true"></span></label>
+        </div>
+
+        <fieldset class="setting">
+          <legend>Regions to rank first</legend>
+          <p class="hint">Papers about these regions score higher and sort first. Nothing is left out.</p>
+          <div class="chips" id="regions"></div>
+        </fieldset>
+
+        <div class="setting">
+          <div class="setting--row">
+            <div>
+              <h3 id="uni-label">Leave out named universities</h3>
+              <p class="hint" id="uni-note"></p>
+            </div>
+            <label class="switch"><input type="checkbox" id="exclude-universities" data-reveal="uni-body" aria-labelledby="uni-label"><span aria-hidden="true"></span></label>
+          </div>
+          <div class="reveal" id="uni-body" hidden>
+            <div class="segmented" role="radiogroup" aria-label="Which universities">
+              <label><input type="radio" name="uni-mode" value="list" checked><span>Only these</span></label>
+              <label><input type="radio" name="uni-mode" value="any"><span>Any named university</span></label>
+            </div>
+            <div id="universities"></div>
+            <div class="found" id="uni-found" hidden></div>
+          </div>
+        </div>
+
+        <div class="setting">
+          <div class="setting--row">
+            <div>
+              <h3 id="geo-label">Leave out cities, states or regions</h3>
+              <p class="hint">Places such as Lagos, California or Southeast Asia.</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="exclude-places" data-reveal="geo-body" aria-labelledby="geo-label"><span aria-hidden="true"></span></label>
+          </div>
+          <div class="reveal" id="geo-body" hidden>
+            <div class="segmented" role="radiogroup" aria-label="Which places">
+              <label><input type="radio" name="geo-mode" value="list" checked><span>Only these</span></label>
+              <label><input type="radio" name="geo-mode" value="any"><span>Any recognised place</span></label>
+            </div>
+            <div id="places"></div>
+            <div class="found" id="places-found" hidden></div>
+          </div>
+        </div>
+
+        <label class="check" id="affil-row" hidden>
+          <input type="checkbox" id="check-affiliations">
+          <span>Also look for countries and places in author addresses. Off by default, because where an author works is not what the study is about.</span>
+        </label>
+      </div>
+    </details>
+  </section>
+
+  <!-- Step 3 -->
+  <section id="step-rules" class="step" aria-labelledby="h-rules">
+    <header class="step-head">
+      <p class="eyebrow">Step 3 of 6</p>
+      <h2 id="h-rules">Check the topics</h2>
+      <p class="step-lead" id="rules-lead">Upload your brief in step 1 and suggested topics appear here. You can also type your own.</p>
+    </header>
+
+    <nav class="page-jump" id="rules-jump" aria-label="Sections of this step" hidden>
+      <span class="page-jump-label">On this page</span>
+      <button type="button" data-jump="rules-lists">Your two lists</button>
+      <button type="button" data-jump="side-topics">More you could leave out</button>
+      <button type="button" data-jump="topic-sources">Where the words came from</button>
+      <button type="button" data-jump="more-topics">All key phrases and tags</button>
+    </nav>
+
+    <div class="notice notice--warn" id="analysis-warnings" hidden role="status"></div>
+    <div class="notice" id="engine-note" hidden role="status"></div>
+
+    <div class="grid-2 grid-2--top" id="rules-lists">
+      <div class="card card--keep">
+        <div class="card-head">
+          <h3><label for="retain-editor">Keep papers about</label></h3>
+          <button type="button" class="link" id="retain-reset" hidden>Restore suggestions</button>
+        </div>
+        <p class="hint">One topic per line, as <code>Name: word, word</code>. Use * for any ending, as in <code>lead*</code>. The number on the left is how many papers each line matches.</p>
+        <div class="editor" data-kind="retain">
+          <div class="gutter" aria-hidden="true"><div class="gutter-inner"></div></div>
+          <div class="pane">
+            <pre class="paint" aria-hidden="true"></pre>
+            <textarea id="retain-editor" wrap="soft" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Leadership: leadership, leader*"></textarea>
+          </div>
+        </div>
+        <p class="editor-issues" id="retain-issues" role="status"></p>
+      </div>
+
+      <div class="card card--drop">
+        <div class="card-head">
+          <h3><label for="noise-editor">Leave out papers about</label></h3>
+          <button type="button" class="link" id="noise-reset" hidden>Restore suggestions</button>
+        </div>
+        <p class="hint">Same format. A paper matching this list is left out, even if it also matches the list on the left.</p>
+        <div class="editor" data-kind="noise">
+          <div class="gutter" aria-hidden="true"><div class="gutter-inner"></div></div>
+          <div class="pane">
+            <pre class="paint" aria-hidden="true"></pre>
+            <textarea id="noise-editor" wrap="soft" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Religion: church, christian*"></textarea>
+          </div>
+        </div>
+        <p class="editor-issues" id="noise-issues" role="status"></p>
+        <label class="check">
+          <input type="checkbox" id="noise-in-abstract" checked>
+          <span>Also look in abstracts. Untick to check only titles and keywords, so a passing mention does not leave a paper out.</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card side-card" id="side-topics" hidden>
+      <div class="side-card-head">
+        <h3>More you could leave out</h3>
+        <p class="hint">Found in your records, not in your brief. Nothing here is ticked until you tick it, and anything you tick goes on the leave-out list above.</p>
+      </div>
+      <div class="side-part" id="themes-block" hidden>
+        <h5 class="side-sub">Themes your brief never mentions <span class="side-count" id="themes-n"></span></h5>
+        <p class="hint">Groups of words that keep turning up on the same papers, none of them in your brief: often a kind of institution, profession or setting your review may not need. Their papers can still match your keep topics, so nothing is ticked. Each is marked <b>Likely noise</b> when its papers read clearly less like your brief than the rest, or <b>Mostly on your topic</b> when they read as much like it (likely noise comes first). Tick a theme to leave out all its words, or tick single words. <b>Papers</b> lists its papers, which you can also mark one by one.</p>
+        <div class="themes" id="themes-list"></div>
+        <button type="button" class="btn btn--ghost themes-more" id="themes-more" hidden></button>
+      </div>
+      <div class="side-part" id="side-block" hidden>
+        <h5 class="side-sub">Single tags beside your topic</h5>
+        <p class="hint" id="side-hint">Keywords whose papers also match your keep topics, so none is ticked. Tick any that is too narrow for your review to add it to the list above.</p>
+        <div class="chips" id="side-list"></div>
+      </div>
+    </div>
+
+    <details class="card disclosure more" id="topic-sources" open hidden>
+      <summary>Where these words came from <span class="summary-side">Why each topic and word is on the lists</span></summary>
+      <div class="more-body">
+        <p class="hint">Each card is one line of your lists. <b>Papers</b> shows the papers it matches; <b>Why and papers</b> says why a word is there and shows its papers. The topic name is only a label: rename it freely in the editor above.</p>
+        <div class="sources-stack">
+          <section>
+            <h4 class="sources-band sources-band--keep"><span class="sources-icon" aria-hidden="true">✓</span>Keep papers about <span class="sources-n" id="sources-retain-n"></span></h4>
+            <div class="src-topics" id="sources-retain"></div>
+          </section>
+          <section>
+            <h4 class="sources-band sources-band--drop"><span class="sources-icon" aria-hidden="true">✕</span>Leave out papers about <span class="sources-n" id="sources-noise-n"></span></h4>
+            <div class="src-topics" id="sources-noise"></div>
+          </section>
+        </div>
+      </div>
+    </details>
+
+    <details class="card disclosure more" id="more-topics" hidden>
+      <summary>Key phrases and frequent tags <span class="summary-side">Everything the app found, including what it did not suggest</span></summary>
+      <div class="more-body">
+        <div class="factors-card" id="factors-card" hidden>
+          <div class="card-head">
+            <h3>Key phrases in your brief</h3>
+            <span class="engine-tag" id="engine-tag"></span>
+          </div>
+          <div class="factors" id="factors"></div>
+        </div>
+
+        <div id="evidence-card" hidden>
+          <div class="card-head">
+            <h3>Frequent tags in your records</h3>
+            <div class="segmented segmented--small" role="radiogroup" aria-label="Which tags to show">
+              <label><input type="radio" name="evidence-view" value="noise" checked><span id="evidence-noise-label">Suggested to leave out</span></label>
+              <label><input type="radio" name="evidence-view" value="other"><span id="evidence-other-label">Other frequent tags</span></label>
+            </div>
+          </div>
+          <p class="hint" id="evidence-hint"></p>
+          <div class="table-scroll">
+            <table class="data evidence" id="evidence-table">
+              <thead><tr>
+                <th scope="col" class="narrow">Leave out</th>
+                <th scope="col">Tag</th>
+                <th scope="col" class="num">Papers</th>
+                <th scope="col" class="num">Also match a kept topic</th>
+                <th scope="col">Why</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- Step 4 -->
+  <section id="step-results" class="step step--wide" aria-labelledby="h-results" hidden>
+    <header class="step-head step-head--row">
+      <div>
+        <p class="eyebrow">Step 4 of 6</p>
+        <h2 id="h-results">Results</h2>
+      </div>
+      <div class="results-actions">
+        <details class="menu">
+          <summary class="btn">More downloads</summary>
+          <div class="menu-pop">
+            <button type="button" class="menu-item" id="export-ris">RIS <small>Zotero, EndNote, Mendeley</small></button>
+            <button type="button" class="menu-item" id="export-bib">BibTeX <small>LaTeX</small></button>
+            <button type="button" class="menu-item" id="export-trail">Audit trail <small>Word report: what you did, in order, then each step as it was run</small></button>
+            <button type="button" class="menu-item" id="export-methods">Methods paragraph <small>How the screening was done, with its numbers, to paste into a report</small></button>
+          </div>
+        </details>
+        <button type="button" class="btn btn--primary" id="download">Download Excel</button>
+      </div>
+    </header>
+
+    <div id="results-body">
+      <div class="metrics">
+        <div class="metric"><h3>Records</h3><p class="metric-value" id="m-total"></p><p class="metric-sub" id="m-total-sub"></p></div>
+        <div class="metric metric--keep"><h3>Retained</h3><p class="metric-value" id="m-retained"></p><p class="metric-sub" id="m-retained-sub"></p></div>
+        <div class="metric metric--drop"><h3>Rejected</h3><p class="metric-value" id="m-excluded"></p><p class="metric-sub" id="m-excluded-sub"></p></div>
+      </div>
+      <p class="notice" id="missing-years" hidden></p>
+      <details class="lang-drop" id="lang-card" hidden>
+        <summary><span class="lang-drop-title">Papers in other languages</span> <span class="lang-drop-n" id="lang-summary"></span></summary>
+        <div class="lang-drop-body">
+          <p class="hint" id="lang-intro"></p>
+          <table class="data lang-table" id="lang-table">
+            <thead><tr><th scope="col">Language</th><th scope="col" class="num">Titles</th><th scope="col">English translation</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="error" id="lang-error" role="alert" hidden></p>
+          <div class="lang-actions">
+            <button type="button" class="btn" id="translate-all" hidden>Translate all titles</button>
+            <span class="hint" id="translate-status" aria-live="polite"></span>
+          </div>
+          <p class="hint lang-folder" id="lang-folder"></p>
+        </div>
+      </details>
+
+      <div class="card" id="similar-card" hidden>
+        <div class="card-head">
+          <h3 id="similar-title">Papers like this one</h3>
+          <button type="button" class="btn btn--small" id="similar-close">Close</button>
+        </div>
+        <p class="hint" id="similar-count"></p>
+        <div class="table-scroll">
+          <table class="data records" id="similar-table">
+            <thead><tr>
+              <th scope="col" class="num">Match</th>
+              <th scope="col">Paper</th>
+              <th scope="col">Topic</th>
+              <th scope="col">Why</th>
+              <th scope="col">Decide</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card preview" id="preview">
+        <div class="check-note" id="check-note" hidden>
+          <p id="check-note-text"></p>
+          <button type="button" class="btn btn--small" id="check-show">Show them</button>
+        </div>
+        <div class="preview-head">
+          <div class="segmented" role="radiogroup" aria-label="Which records to show">
+            <label><input type="radio" name="tab" value="retained" checked><span id="tab-retained">Retained</span></label>
+            <label><input type="radio" name="tab" value="rejected"><span id="tab-rejected">Rejected</span></label>
+            <label><input type="radio" name="tab" value="shortlist"><span id="tab-shortlist">Shortlist (0)</span></label>
+          </div>
+          <label class="field field--search"><span class="visually-hidden">Search these records</span><input id="preview-search" type="search" placeholder="Search titles and abstracts"></label>
+          <label class="field field--filter"><span class="visually-hidden" id="preview-filter-label">Filter</span><select id="preview-filter"></select></label>
+        </div>
+        <details class="filters-more">
+          <summary>Sort and filter</summary>
+          <div class="preview-tools">
+            <label class="field"><span class="visually-hidden">Sort records</span>
+              <select id="preview-sort">
+                <option value="relevance">Best match first</option>
+                <option value="citations">Most cited first</option>
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+              </select>
+            </label>
+            <label class="field"><span class="visually-hidden">Filter by decision</span>
+              <select id="preview-decision">
+                <option value="">Any decision</option>
+                <option value="keep">Keep</option>
+                <option value="maybe">Maybe</option>
+                <option value="reject">Reject</option>
+                <option value="none">Not yet reviewed</option>
+              </select>
+            </label>
+            <label class="field"><span class="visually-hidden">Document type</span><input id="preview-doctype" type="search" placeholder="Document type, e.g. Article"></label>
+            <label class="field" id="preview-lang-field" hidden><span class="visually-hidden">Filter by language</span>
+              <select id="preview-lang">
+                <option value="">Any language</option>
+                <option value="en">English only</option>
+                <option value="other">Not in English</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint">Search also understands AND, OR, NOT and "exact phrases", as in <code>leadership AND "higher education" NOT school</code>.</p>
+        </details>
+        <p class="hint query-note" id="query-note" hidden></p>
+        <p class="key"><mark class="retain">Green</mark> matched a topic to keep. <mark class="noise">Red</mark> is why a paper was left out. Click a row to see the full record. Papers the screening left out show <span class="key-reject">Reject</span> already; Keep or Maybe brings one back.
+          <span class="key-keys">Keyboard: <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> opens, <kbd>K</kbd> Keep, <kbd>M</kbd> Maybe, <kbd>R</kbd> Reject.</span></p>
+        <div class="table-scroll">
+          <table class="data records" id="records">
+            <thead><tr>
+              <th scope="col" class="num">Score</th>
+              <th scope="col">Paper</th>
+              <th scope="col">Topic</th>
+              <th scope="col">Why</th>
+              <th scope="col">Decide</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="empty" id="records-empty" hidden></p>
+        <div class="pager" id="pager"></div>
+      </div>
+
+      <details class="card disclosure more" id="more-results">
+        <summary>Charts, screening flow and reasons for rejection</summary>
+        <div class="more-body">
+          <div class="grid-2 grid-2--top charts">
+            <figure>
+              <figcaption><h3>Retained and rejected</h3></figcaption>
+              <div class="chart" id="chart-status" role="img"></div>
+            </figure>
+            <figure>
+              <figcaption><h3>Retained papers by topic</h3></figcaption>
+              <div class="chart" id="chart-pillars" role="img"></div>
+            </figure>
+          </div>
+
+          <div id="stages-card" hidden>
+            <h3>Why papers were rejected</h3>
+            <p class="hint">Each paper is counted at the first check it failed. Click a row to list those papers.</p>
+            <table class="data stages" id="stages"><tbody></tbody></table>
+          </div>
+
+          <div id="prisma-card" hidden>
+            <h3>Screening flow</h3>
+            <p class="hint">Counts in the order the checks ran, for a PRISMA diagram. Your Keep, Maybe and Reject counts update as you decide.</p>
+            <table class="data stages" id="prisma"><tbody></tbody></table>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- Step 5 -->
+  <section id="step-ai" class="step" aria-labelledby="h-ai" hidden>
+    <header class="step-head">
+      <p class="eyebrow">Step 5 of 6</p>
+      <h2 id="h-ai">Check with your own AI</h2>
+      <p class="step-lead">A free AI chat such as Gemini, ChatGPT or Claude screens your retained papers, using your <strong>Keep</strong> papers from step 4 as examples. You copy and paste; nothing is sent from this app.</p>
+    </header>
+
+    <div class="ai-flow" id="pilot-card" hidden>
+      <section class="card ai-stage" aria-labelledby="h-ai-1">
+        <div class="ai-stage-head">
+          <span class="ai-num" aria-hidden="true">1</span>
+          <div><h3 id="h-ai-1">Tell the AI what to look for</h3><p class="ai-sub">Both boxes go into the prompt. Edit them as you like.</p></div>
+        </div>
+        <div class="ai-two">
+          <div class="ai-field">
+            <div class="ai-field-head">
+              <label for="pilot-brief">Project brief</label>
+              <div class="segmented segmented--small" role="radiogroup" aria-label="Which version of the brief">
+                <label><input type="radio" name="brief-version" value="short" checked><span>Summary</span></label>
+                <label><input type="radio" name="brief-version" value="full"><span>Full brief</span></label>
+              </div>
+            </div>
+            <textarea id="pilot-brief" rows="8" class="pilot-criteria pilot-brief" spellcheck="false"></textarea>
+            <p class="hint ai-note" id="brief-note" aria-live="polite"></p>
+          </div>
+          <div class="ai-field">
+            <div class="ai-field-head"><label for="pilot-criteria">How to judge each paper</label></div>
+            <textarea id="pilot-criteria" rows="8" class="pilot-criteria"></textarea>
+          </div>
+        </div>
+        <div class="ai-settings">
+          <label class="ai-inline" for="pilot-size">Papers per file <input type="number" id="pilot-size" class="pilot-count" min="1" step="1" value="100"></label>
+          <label class="check"><input type="checkbox" id="pilot-all"> All in one file</label>
+          <label class="check" title="Adds two lines to the prompt and ranks the recommended papers more precisely."><input type="checkbox" id="pilot-score"> Also ask for a match score out of 100</label>
+        </div>
+        <div class="ai-go">
+          <button type="button" class="btn btn--primary" id="pilot-make">Make the prompt</button>
+          <span class="hint" id="pilot-keep-hint">Uses up to 40 Keep papers as examples. Smaller files make the AI less likely to skip papers.</span>
+        </div>
+      </section>
+
+      <div class="ai-flow" id="pilot-out" hidden>
+        <section class="card ai-stage" aria-labelledby="pilot-prompt-label">
+          <div class="ai-stage-head">
+            <span class="ai-num" aria-hidden="true">2</span>
+            <div><h3 id="pilot-prompt-label">Copy the prompt</h3><p class="ai-sub"><strong>Bold</strong> is the fixed template; the rest comes from your project. Click in the box to edit it before you copy.</p></div>
+          </div>
+          <details class="ai-examples">
+            <summary id="pilot-picked"></summary>
+            <ul class="pilot-list pilot-picked-list" id="pilot-picked-list" aria-label="Example papers in the prompt"></ul>
+          </details>
+          <div id="pilot-prompt" class="pilot-prompt pilot-prompt-view" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-labelledby="pilot-prompt-label"></div>
+          <div class="ai-go">
+            <button type="button" class="btn btn--primary" id="pilot-copy">Copy prompt</button>
+            <button type="button" class="btn" id="pilot-reset" disabled>Reset to the generated prompt</button>
+            <span class="hint" id="pilot-edited" aria-live="polite"></span>
+          </div>
+        </section>
+
+        <section class="card ai-stage" aria-labelledby="h-ai-3">
+          <div class="ai-stage-head">
+            <span class="ai-num" aria-hidden="true">3</span>
+            <div><h3 id="h-ai-3">Give the AI each file, then add its reply</h3><p class="ai-sub">One new chat per file: paste the prompt, attach the file, and paste the AI's reply below.</p></div>
+          </div>
+          <div class="table-wrap">
+            <table class="data ai-files" id="pilot-batches">
+              <thead><tr><th scope="col">File</th><th scope="col">Papers</th><th scope="col">Replies</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="ai-reply">
+            <div class="ai-reply-head">
+              <label for="pilot-reply"><strong>The AI's reply</strong></label>
+              <label class="ai-inline" for="pilot-batch">for <select id="pilot-batch"></select></label>
+            </div>
+            <textarea id="pilot-reply" rows="6" class="pilot-prompt" placeholder="id,verdict,reason&#10;12,keep,&quot;Focuses on teacher leadership competencies&quot;"></textarea>
+            <div class="ai-go">
+              <button type="button" class="btn btn--primary" id="pilot-add">Add reply</button>
+              <label class="btn ai-upload">Upload a CSV instead<input type="file" id="pilot-file" accept=".csv,text/csv"></label>
+              <span class="hint">If the AI stops early, ask it to continue and add that reply to the same file.</span>
+            </div>
+            <p class="error" id="pilot-error" role="alert" hidden></p>
+          </div>
+        </section>
+      </div>
+
+      <section class="card ai-stage" id="pilot-result" aria-labelledby="h-ai-4" hidden>
+        <div class="ai-stage-head">
+          <span class="ai-num" aria-hidden="true">4</span>
+          <div><h3 id="h-ai-4">Recommended papers</h3></div>
+        </div>
+        <p id="pilot-summary" class="pilot-summary ai-status" aria-live="polite"></p>
+        <div class="ai-settings ai-settings--result">
+          <label class="ai-inline" for="pilot-top">Recommend at most <input type="number" id="pilot-top" class="pilot-count" min="1" step="1" value="50"> papers</label>
+          <label class="check"><input type="checkbox" id="pilot-no-limit"> No limit</label>
+          <span class="ai-downloads">
+            <button type="button" class="btn btn--primary" id="pilot-rec-csv">Recommendations (CSV)</button>
+            <button type="button" class="btn" id="pilot-results-csv">All AI verdicts (CSV)</button>
+            <button type="button" class="btn" id="pilot-trail">Audit trail (Word)</button>
+          </span>
+        </div>
+        <p class="hint ai-note" id="pilot-top-note"></p>
+        <div class="table-wrap">
+          <table class="data ai-table" id="pilot-table">
+            <thead><tr><th scope="col" class="num">Rank</th><th scope="col" class="num">Row</th><th scope="col">Paper</th><th scope="col" class="num">Score</th><th scope="col">AI</th><th scope="col">AI reason</th><th scope="col">You</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- Step 6 -->
+  <section id="step-papers" class="step" aria-labelledby="h-papers" hidden>
+    <header class="step-head">
+      <p class="eyebrow">Step 6 of 6</p>
+      <h2 id="h-papers">Get the papers</h2>
+      <p class="step-lead" id="pp-lead">The app downloads every paper that has a free, legal copy: open-access versions, copies the authors posted, and ERIC full texts. For the rest it gives you the links to get them through your library, and a citation ready in case one has to be requested. It never signs in anywhere for you.</p>
+    </header>
+
+    <div class="card pp-setup">
+      <div class="pp-setup-grid">
+        <fieldset class="pp-field">
+          <legend>Which papers</legend>
+          <div class="segmented pp-source" role="radiogroup" aria-label="Which papers to get">
+            <label><input type="radio" name="pp-source" value="recommended"><span>AI recommendations <small id="pp-n-recommended"></small></span></label>
+            <label><input type="radio" name="pp-source" value="keep"><span>Your Keep papers <small id="pp-n-keep"></small></span></label>
+            <label><input type="radio" name="pp-source" value="both"><span>Both <small id="pp-n-both"></small></span></label>
+          </div>
+          <p class="hint" id="pp-source-note"></p>
+        </fieldset>
+        <div class="pp-field">
+          <label for="pp-email">Your email address</label>
+          <input type="email" id="pp-email" autocomplete="email" placeholder="you@e.ntu.edu.sg" spellcheck="false">
+          <p class="hint">Unpaywall, the free open-access finder, asks for one so it can tell you if something breaks. It is sent only with the look-ups.</p>
+        </div>
+      </div>
+      <details class="more pp-more">
+        <summary>Library link (optional)</summary>
+        <div class="pp-more-body">
+          <label for="pp-prefix">Link prefix from your library</label>
+          <input type="url" id="pp-prefix" placeholder="https://…url=" spellcheck="false">
+          <p class="hint">If your library gives you a link prefix (an OpenAthens or EZproxy link that ends in <code>url=</code>), paste it here and every DOI link goes through your library login. Leave it empty if you sign in on the publisher's site with <em>Access through your institution</em>.</p>
+        </div>
+      </details>
+      <div class="lang-actions pp-go">
+        <button type="button" class="btn btn--primary" id="pp-start">Find and download</button>
+        <button type="button" class="btn" id="pp-stop" hidden>Stop</button>
+        <button type="button" class="btn" id="pp-test">Test the connection</button>
+        <span class="hint" id="pp-start-note">Papers already downloaded are kept; only the rest are looked for.</span>
+      </div>
+      <ul class="pp-checks" id="pp-checks" aria-live="polite" hidden></ul>
+      <div class="pp-progress" id="pp-progress" hidden>
+        <div class="pp-bar" role="progressbar" aria-label="Papers checked" aria-valuemin="0" id="pp-bar"><span id="pp-bar-fill"></span></div>
+        <p id="pp-progress-text" aria-live="polite"></p>
+      </div>
+      <p class="error" id="pp-error" role="alert" hidden></p>
+      <p class="pp-warning" id="pp-warning" hidden></p>
+    </div>
+
+    <div class="card pp-results" id="pp-results" hidden>
+      <div class="pp-tiles" id="pp-tiles" role="group" aria-label="Show papers by status"></div>
+      <p class="pp-help" id="pp-help" aria-live="polite"></p>
+      <div class="lang-actions pp-actions">
+        <button type="button" class="btn btn--primary" id="pp-zip">Download the PDFs (ZIP)</button>
+        <button type="button" class="btn" id="pp-open">Open the folder</button>
+        <button type="button" class="btn" id="pp-xlsx">Download the list (Excel)</button>
+        <button type="button" class="btn" id="pp-copy">Copy citations</button>
+      </div>
+      <p class="hint pp-folder" id="pp-folder"></p>
+
+      <div class="pp-drop" id="pp-drop" tabindex="0" role="button" aria-label="Add PDFs you downloaded yourself">
+        <input type="file" id="pp-files" accept="application/pdf,.pdf" multiple hidden>
+        <input type="file" id="pp-one" accept="application/pdf,.pdf" hidden>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p><strong>Got some through the library?</strong> Drop the PDFs here, or click to choose them. Each is matched to its paper by its DOI or title, renamed, and ticked off.</p>
+      </div>
+      <p class="hint" id="pp-read-note" hidden>To match PDFs by the title inside them, install <code>pypdf</code> (see the README). Until then they are matched by file name, or you pick the paper.</p>
+      <div class="pp-inbox" id="pp-inbox" hidden></div>
+
+      <div class="paper-tools pp-bulk">
+        <label class="paper-all"><input type="checkbox" id="pp-all"><span>Select all shown</span></label>
+        <span class="paper-picked" id="pp-picked"></span>
+        <span class="paper-actions"><span class="paper-actions-label">Mark ticked:</span>
+          <button type="button" class="dec dec--reject" data-mark="request" disabled>Needs a request</button>
+          <button type="button" class="dec" data-mark="skipped" disabled>Not needed</button>
+          <button type="button" class="dec dec--clear" data-mark="clear" disabled>Clear mark</button>
+          <button type="button" class="dec" id="pp-recheck" disabled>Check again</button>
+        </span>
+      </div>
+      <div class="table-wrap">
+        <table class="data pp-table" id="pp-table">
+          <thead><tr>
+            <th scope="col" class="narrow"><span class="visually-hidden">Tick</span></th>
+            <th scope="col" class="num">Rank</th>
+            <th scope="col">Paper</th>
+            <th scope="col">Status</th>
+            <th scope="col">Get it</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="actionbar search-only" id="s-actionbar" role="region" aria-label="Move between search steps">
+  <div class="wrap actionbar-inner">
+    <button type="button" class="btn" id="s-back">Back</button>
+    <p id="s-summary" role="status">Add your brief to begin.</p>
+    <div class="actionbar-buttons">
+      <button type="button" class="btn" id="s-secondary" hidden></button>
+      <button type="button" class="btn btn--primary btn--next" id="s-next">Suggest a search</button>
+    </div>
+  </div>
+</div>
+
+<div class="actionbar screen-only" role="region" aria-label="Move between steps">
+  <div class="wrap actionbar-inner">
+    <button type="button" class="btn" id="back">Back</button>
+    <p id="action-summary" role="status">Upload your records to begin.</p>
+    <div class="actionbar-buttons">
+      <button type="button" class="btn" id="run" disabled>Run screening</button>
+      <button type="button" class="btn btn--primary btn--next" id="next">Next</button>
+    </div>
+  </div>
+</div>
+
+<div class="methods-backdrop" id="methods-backdrop" hidden></div>
+<dialog class="methods-dialog" id="methods-dialog" aria-labelledby="h-methods">
+  <h2 id="h-methods">Methods paragraph</h2>
+  <p class="hint">How this screening was done, with its numbers, for the methods section of a report or thesis. Check it, then edit it as you like.</p>
+  <textarea id="methods-text" rows="14" aria-labelledby="h-methods"></textarea>
+  <div class="methods-actions">
+    <button type="button" class="btn" id="methods-close">Close</button>
+    <button type="button" class="btn btn--primary" id="methods-copy">Copy</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="alert" hidden></div>
+
+<div class="drawer-backdrop" id="history-backdrop" hidden></div>
+<aside class="drawer" id="history-panel" role="dialog" aria-modal="true" aria-labelledby="h-history" hidden>
+  <div class="drawer-head">
+    <div>
+      <h2 id="h-history">Past runs</h2>
+      <p class="hint" id="history-summary">Every screening you run is saved on this computer.</p>
+    </div>
+    <button type="button" class="drawer-close" id="history-close" aria-label="Close history">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="drawer-tools">
+    <input type="search" id="history-search" placeholder="Filter by file name" aria-label="Filter past runs by file name">
+    <button type="button" class="btn btn--danger-ghost" id="history-clear">Clear all</button>
+  </div>
+  <ol class="history-list" id="history-list" aria-live="polite"></ol>
+  <p class="history-empty" id="history-empty" hidden>No runs yet. Run a screening and it will appear here, with its workbook ready to download again.</p>
+  <p class="history-folder hint" id="history-folder"></p>
+  <div class="history-backup">
+    <p class="hint">Back up every run and search to one ZIP file, to keep them safe or move them to another computer.</p>
+    <div class="history-backup-actions">
+      <button type="button" class="btn btn--small" data-backup>Back up (ZIP)</button>
+      <button type="button" class="btn btn--small" data-restore>Restore a backup</button>
+    </div>
+  </div>
+</aside>
+
+<aside class="drawer" id="s-history-panel" role="dialog" aria-modal="true" aria-labelledby="h-s-history" hidden>
+  <div class="drawer-head">
+    <div>
+      <h2 id="h-s-history">Searches</h2>
+      <p class="hint" id="s-history-summary">Every search and its log is saved on this computer.</p>
+    </div>
+    <button type="button" class="drawer-close" id="s-history-close" aria-label="Close searches">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="drawer-tools">
+    <button type="button" class="btn btn--small" id="s-new">New search</button>
+    <button type="button" class="btn btn--danger-ghost" id="s-history-clear">Clear all</button>
+  </div>
+  <ol class="history-list" id="s-history-list" aria-live="polite"></ol>
+  <p class="history-empty" id="s-history-empty" hidden>No searches yet. Add a brief in step 1 to start one.</p>
+  <p class="history-folder hint" id="s-history-folder"></p>
+  <div class="history-backup">
+    <p class="hint">Back up every run and search to one ZIP file, to keep them safe or move them to another computer.</p>
+    <div class="history-backup-actions">
+      <button type="button" class="btn btn--small" data-backup>Back up (ZIP)</button>
+      <button type="button" class="btn btn--small" data-restore>Restore a backup</button>
+    </div>
+  </div>
+</aside>
+<input type="file" id="restore-file" accept=".zip,application/zip" hidden>
+
+<script src="bridge.js?v=7130a4852780"></script>
+<script src="echarts.min.js"></script>
+<script src="app.js?v=7130a4852780"></script>
+<script src="search.js?v=7130a4852780"></script>
+<script src="papers.js?v=7130a4852780"></script>
+<script src="tour.js?v=7130a4852780"></script>
+</body>
+</html>
